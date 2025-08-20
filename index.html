@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Voice to Text Fun App</title>
+  <style>
+    body{
+      margin:0;
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background:#0e0e0f;  /* pure dark background */
+      color:#e6e6e6;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      text-align:center;
+    }
+    h1{
+      font-size:2rem;
+      margin-bottom:1rem;
+      color:#ffffff;
+    }
+    .recorder{
+      background:#1a1a1d;
+      padding:25px;
+      border-radius:18px;
+      box-shadow:0 4px 20px rgba(0,0,0,0.7);
+      max-width:700px;
+      width:90%;
+    }
+    button{
+      margin:10px;
+      padding:12px 22px;
+      border:none;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:1rem;
+      font-weight:600;
+      background:#2b2b2f;
+      color:#f0f0f0;
+      transition: all .2s ease-in-out;
+    }
+    button:hover{
+      background:#3a3a40;
+      transform:scale(1.05);
+    }
+    #output{
+      margin-top:20px;
+      padding:15px;
+      border-radius:10px;
+      background:#121214;
+      min-height:150px;
+      font-size:1.1rem;
+      text-align:left;
+      white-space:pre-wrap;
+      max-height:300px;
+      overflow-y:auto;
+      animation: fadeIn .4s ease-in-out;
+      color:#f5f5f5;
+      border:1px solid #2b2b2f;
+    }
+    .status{
+      margin-top:10px;
+      font-size:.9rem;
+      color:#888;
+    }
+    .controls{margin-top:15px;}
+    @keyframes pulse {
+      0%{color:#f0f0f0;}
+      50%{color:#b3ffb3;}
+      100%{color:#f0f0f0;}
+    }
+    .listening{
+      font-weight:bold;
+      animation:pulse 1.2s infinite;
+    }
+    @keyframes fadeIn {
+      from{opacity:0;transform:translateY(10px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+    .fun-tools{
+      margin-top:20px;
+      display:flex;
+      justify-content:center;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+    select{
+      background:#121214;
+      color:#e6e6e6;
+      border:1px solid #2b2b2f;
+      border-radius:8px;
+      padding:8px 12px;
+      font-size:.95rem;
+    }
+    select:focus{
+      outline:none;
+      border-color:#3a3a40;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎤 Voice to Text Converter</h1>
+  <div class="recorder">
+    <p>Press start and speak something fun! Your voice will turn into text below.</p>
+    <div class="controls">
+      <button id="startBtn">▶️ Start Listening</button>
+      <button id="stopBtn">⏹️ Stop Listening</button>
+      <button id="copyBtn">📋 Copy Text</button>
+      <button id="downloadBtn">💾 Download</button>
+      <select id="langSelect">
+        <option value="en-US">🇺🇸 English</option>
+        <option value="en-GB">🇬🇧 English (UK)</option>
+        <option value="es-ES">🇪🇸 Spanish</option>
+        <option value="fr-FR">🇫🇷 French</option>
+        <option value="de-DE">🇩🇪 German</option>
+        <option value="hi-IN">🇮🇳 Hindi</option>
+      </select>
+    </div>
+    <div class="status" id="status">Idle</div>
+    <div id="output"></div>
+    <div class="fun-tools">
+      <button id="clearBtn">🧹 Clear</button>
+      <button id="speakBtn">🔊 Read Aloud</button>
+    </div>
+  </div>
+
+  <script>
+    const startBtn=document.getElementById('startBtn');
+    const stopBtn=document.getElementById('stopBtn');
+    const copyBtn=document.getElementById('copyBtn');
+    const downloadBtn=document.getElementById('downloadBtn');
+    const clearBtn=document.getElementById('clearBtn');
+    const speakBtn=document.getElementById('speakBtn');
+    const output=document.getElementById('output');
+    const status=document.getElementById('status');
+    const langSelect=document.getElementById('langSelect');
+
+    let recognition;
+    if('webkitSpeechRecognition' in window){
+      recognition=new webkitSpeechRecognition();
+      recognition.continuous=true;
+      recognition.interimResults=true;
+      recognition.lang=langSelect.value;
+
+      recognition.onstart=()=>{
+        status.textContent='🎙️ Listening...';
+        status.classList.add('listening');
+      };
+      recognition.onerror=(e)=>{
+        status.textContent='⚠️ Error: '+e.error;
+        status.classList.remove('listening');
+      };
+      recognition.onend=()=>{
+        status.textContent='🛑 Stopped';
+        status.classList.remove('listening');
+      };
+      recognition.onresult=(e)=>{
+        let transcript='';
+        for(let i=e.resultIndex;i<e.results.length;i++){
+          transcript+=e.results[i][0].transcript;
+        }
+        output.textContent=transcript;
+      };
+    }else{
+      alert('Your browser does not support Speech Recognition API');
+    }
+
+    startBtn.onclick=()=>{
+      if(recognition){
+        recognition.lang=langSelect.value;
+        recognition.start();
+      }
+    };
+    stopBtn.onclick=()=>{
+      if(recognition) recognition.stop();
+    };
+
+    copyBtn.onclick=()=>{
+      navigator.clipboard.writeText(output.textContent);
+      status.textContent='✅ Copied to clipboard';
+      setTimeout(()=>status.textContent='Idle',2000);
+    };
+
+    downloadBtn.onclick=()=>{
+      const blob=new Blob([output.textContent],{type:'text/plain'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;
+      a.download='voice-text.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    clearBtn.onclick=()=>{
+      output.textContent='';
+      status.textContent='🧹 Cleared';
+      setTimeout(()=>status.textContent='Idle',2000);
+    };
+
+    speakBtn.onclick=()=>{
+      const text=output.textContent;
+      if(text){
+        const utter=new SpeechSynthesisUtterance(text);
+        utter.lang=langSelect.value;
+        speechSynthesis.speak(utter);
+      }
+    };
+  </script>
+</body>
+</html>
